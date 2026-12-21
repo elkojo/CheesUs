@@ -10,8 +10,8 @@ android {
         applicationId = "com.cheesus.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.2.0"
+        versionCode = 15
+        versionName = "1.2.1"
 
         // Phones only (Zapstore takes one arm64 APK per release).
         ndk { abiFilters += "arm64-v8a" }

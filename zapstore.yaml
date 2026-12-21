@@ -1,20 +1,21 @@
-repository: https://github.com/elkojo/CheesUs
+repository: https://github.com/elkojo/cheesus
 match: 'CheesUs-v.*\.apk$'
 name: CheesUs
 summary: Say CHEESE to take a photo. Hands-free, offline voice-triggered camera.
 description: |
-  CheesUs takes a photo when you say **"cheese"**. No button, no timer.
+    CheesUs takes a photo when you say **"cheese"**. No button, no timer.
 
-  - Speech recognition runs fully offline on the phone (Vosk). No audio ever leaves the device.
-  - No internet permission, no ads, no tracking, no accounts.
-  - The microphone is only open while the app is on screen.
-  - Front and back camera, photos saved to Pictures/CheesUs.
+    - Speech recognition runs fully offline on the phone (Vosk). No audio ever leaves the device.
+    - No internet permission, no ads, no tracking, no accounts.
+    - The microphone is only open while the app is on screen.
+    - Front and back camera, photos saved to Pictures/CheesUs.
 
-  Great for group shots, selfies with a phone on a stand, or anyone who finds the shutter button hard to reach.
+    Great for group shots, selfies with a phone on a stand, or anyone who finds the shutter button hard to reach.
 tags:
-  - camera
-  - photo
-  - voice
-  - offline
-  - privacy
+    - camera
+    - photo
+    - voice
+    - offline
+    - privacy
 icon: metadata/icon.png
+metadata_sources: [github]
