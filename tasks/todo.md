@@ -24,7 +24,7 @@
 - [x] Verify: build, APK size, 16 KB alignment, lint, permissions
 - [ ] Verify on phone via Zapstore install (user choice): model loads, CHEESE takes one photo, mic indicator off in background, gallery button
 - [x] New app icon: "Swiss Camera" (concept 6), adaptive + monochrome, 512 px store icon in metadata/icon.png
-- [ ] Guide user through Zapstore (zsp install, Amber bunker, claim, publish)
+- [x] Zapstore: listed v1.2.1 (new release key, Amber bunker needed GrapheneOS Network permission)
 
 ## Review
 
