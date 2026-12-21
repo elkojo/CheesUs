@@ -1,19 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- "Swiss Camera": cheese-yellow camera with holes, scaled into the 66dp adaptive-icon safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Camera body (outer ring) -->
-    <path
-        android:fillColor="#000000"
-        android:pathData="M54,30 C41,30 30,41 30,54 C30,67 41,78 54,78 C67,78 78,67 78,54 C78,41 67,30 54,30Z" />
-    <!-- Camera lens (inner ring) -->
-    <path
-        android:fillColor="#FFD700"
-        android:pathData="M54,38 C45,38 38,45 38,54 C38,63 45,70 54,70 C63,70 70,63 70,54 C70,45 63,38 54,38Z" />
-    <!-- Lens center -->
-    <path
-        android:fillColor="#000000"
-        android:pathData="M54,46 C49.58,46 46,49.58 46,54 C46,58.42 49.58,62 54,62 C58.42,62 62,58.42 62,54 C62,49.58 58.42,46 54,46Z" />
+    <group android:pivotX="54" android:pivotY="55" android:scaleX="0.8" android:scaleY="0.8" android:translateY="-1">
+        <path
+            android:fillColor="#FFC93C"
+            android:pathData="M44,33 h20 l4,6 h12 a6,6 0 0,1 6,6 v26 a6,6 0 0,1 -6,6 h-52 a6,6 0 0,1 -6,-6 v-26 a6,6 0 0,1 6,-6 h12 Z" />
+        <path
+            android:fillColor="#E9A800"
+            android:pathData="M28.4,46 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0 Z" />
+        <path
+            android:fillColor="#E9A800"
+            android:pathData="M77,68 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z" />
+        <path
+            android:fillColor="#E9A800"
+            android:pathData="M29,68 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+        <path
+            android:fillColor="#E9A800"
+            android:pathData="M77.2,47 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z" />
+        <path
+            android:fillColor="#17171C"
+            android:pathData="M40,57 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0 Z" />
+        <path
+            android:fillColor="#2B2F3A"
+            android:pathData="M44.5,57 a9.5,9.5 0 1,0 19,0 a9.5,9.5 0 1,0 -19,0 Z" />
+        <path
+            android:fillColor="#0B0B0E"
+            android:pathData="M49,57 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 Z" />
+        <path
+            android:fillColor="#E6FFFFFF"
+            android:pathData="M48.1,53.1 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+    </group>
 </vector>

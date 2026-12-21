@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Log
@@ -21,6 +20,7 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import com.cheesus.app.databinding.ActivityMainBinding
 import org.vosk.Model
 import org.vosk.Recognizer
@@ -29,8 +29,6 @@ import org.vosk.android.SpeechService
 import org.vosk.android.StorageService
 import java.text.SimpleDateFormat
 import java.util.Locale
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -39,23 +37,17 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
 
     private lateinit var binding: ActivityMainBinding
     private var imageCapture: ImageCapture? = null
-    private lateinit var cameraExecutor: ExecutorService
 
     private var speechService: SpeechService? = null
-    private var isModelLoaded = false
     private var isTakingPhoto = false
     private var isBackCamera = true
 
     private var shutterTrack: AudioTrack? = null
 
-    private val requiredPermissions = mutableListOf(
+    private val requiredPermissions = arrayOf(
         Manifest.permission.CAMERA,
         Manifest.permission.RECORD_AUDIO
-    ).apply {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }.toTypedArray()
+    )
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -73,7 +65,6 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        cameraExecutor = Executors.newSingleThreadExecutor()
         buildShutterTrack()
 
         binding.btnToggleCamera.setOnClickListener { toggleCamera() }
@@ -87,7 +78,7 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
     }
 
     // ── Shutter click (AudioTrack, USAGE_ALARM) ────────────────────────────────
-    // Generates PCM audio directly — no files, no TTS, no system sounds.
+    // Generates PCM audio directly: no files, no TTS, no system sounds.
     // USAGE_ALARM uses the alarm volume channel, which is independent of
     // media volume and plays even when the ringer is silenced.
 
@@ -215,9 +206,7 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
         val contentValues = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "CHEESUS_$timestamp")
             put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-            if (Build.VERSION.SDK_INT > Build.VERSION_CODES.P) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/CheesUs")
-            }
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/CheesUs")
         }
 
         val outputOptions = ImageCapture.OutputFileOptions.Builder(
@@ -232,15 +221,15 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                     playShutterSound()
-                    runOnUiThread {
-                        binding.statusText.text = getString(R.string.status_cheese)
-                        binding.root.postDelayed({
-                            isTakingPhoto = false
-                            if (isModelLoaded) {
-                                binding.statusText.text = getString(R.string.status_listening)
-                            }
-                        }, 2000)
-                    }
+                    // Drop the rest of this utterance so one "cheese" gives one photo.
+                    speechService?.reset()
+                    binding.statusText.text = getString(R.string.status_cheese)
+                    binding.root.postDelayed({
+                        isTakingPhoto = false
+                        if (speechService != null) {
+                            binding.statusText.text = getString(R.string.status_listening)
+                        }
+                    }, 2000)
                 }
 
                 override fun onError(e: ImageCaptureException) {
@@ -261,11 +250,13 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
             "model-en-us",
             "model",
             { model: Model ->
-                isModelLoaded = true
                 binding.statusText.text = getString(R.string.status_listening)
                 val recognizer = Recognizer(model, 16000.0f, "[\"cheese\", \"[unk]\"]")
                 speechService = SpeechService(recognizer, 16000.0f)
-                speechService?.startListening(this)
+                // The model may finish loading after the app went to the background.
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    speechService?.startListening(this)
+                }
             },
             { e: Exception ->
                 Log.e(TAG, "Model load failed: ${e.message}", e)
@@ -294,11 +285,20 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
+    // The microphone is only open while the app is visible.
+    override fun onStart() {
+        super.onStart()
+        speechService?.startListening(this)
+    }
+
+    override fun onStop() {
+        speechService?.stop()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        speechService?.stop()
         speechService?.shutdown()
-        cameraExecutor.shutdown()
         shutterTrack?.stop()
         shutterTrack?.release()
         shutterTrack = null
