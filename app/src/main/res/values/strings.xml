@@ -15,4 +15,6 @@
     <string name="hint_gallery">3. See the photo gallery</string>
     <string name="no_gallery_app">No gallery app found</string>
     <string name="permissions_required">Camera and microphone permissions are required</string>
+    <string name="language">Language</string>
+    <string name="language_phone">Phone language</string>
 </resources>

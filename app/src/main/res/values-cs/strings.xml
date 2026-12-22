@@ -14,4 +14,6 @@
     <string name="hint_gallery">3. Zobrazit galerii fotek</string>
     <string name="no_gallery_app">Nenalezena žádná aplikace galerie</string>
     <string name="permissions_required">Je potřeba povolit fotoaparát a mikrofon</string>
+    <string name="language">Jazyk</string>
+    <string name="language_phone">Jazyk telefonu</string>
 </resources>

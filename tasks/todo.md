@@ -48,4 +48,6 @@
 - [x] English, Czech and Slovak texts by phone language, one trigger word per language
       (cheese / sýr / syr; the last two are heard as "seer" by the English model)
 - [ ] Verify on phone in Czech or Slovak: texts, trigger with real voices, accidental photos in normal talk
-- [ ] Publish v1.3.0 to Zapstore (`zsp publish`, done by the user)
+- [x] v1.4.0: language chooser (globe button): phone language, English, Čeština, Slovenčina
+- [ ] Verify on phone: switching language changes texts and trigger word, and survives a restart
+- [ ] Publish v1.4.0 to Zapstore (`zsp publish`, done by the user)

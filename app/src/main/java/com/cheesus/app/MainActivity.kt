@@ -17,13 +17,16 @@ import android.util.Size
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.core.graphics.drawable.toDrawable
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.Lifecycle
 import com.cheesus.app.databinding.ActivityMainBinding
 import org.vosk.Model
@@ -46,6 +49,7 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
     private val camera by lazy { LifecycleCameraController(this) }
     private var cameraReady = false
 
+    private var model: Model? = null
     private var recognizer: Recognizer? = null
     private var speechService: SpeechService? = null
     private var currentStatus = R.string.status_loading
@@ -76,12 +80,32 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
 
         binding.btnToggleCamera.setOnClickListener { toggleCamera() }
         binding.btnGallery.setOnClickListener { openGallery() }
+        binding.btnLanguage.setOnClickListener { chooseLanguage() }
 
         if (allPermissionsGranted()) {
             startApp()
         } else {
             permissionLauncher.launch(requiredPermissions)
         }
+    }
+
+    // ── Language ──────────────────────────────────────────────────────────────
+    // Android restarts the activity in the chosen language, which also switches
+    // the trigger word. On Android 13+ this is the same setting as in the system.
+
+    private fun chooseLanguage() {
+        val tags = listOf("", "en", "cs", "sk")
+        val names = arrayOf(
+            getString(R.string.language_phone), "English (CHEESE)", "Čeština (SÝR)", "Slovenčina (SYR)"
+        )
+        val current = AppCompatDelegate.getApplicationLocales()[0]?.language ?: ""
+        AlertDialog.Builder(this)
+            .setTitle(R.string.language)
+            .setSingleChoiceItems(names, tags.indexOf(current)) { dialog, which ->
+                dialog.dismiss()
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tags[which]))
+            }
+            .show()
     }
 
     // ── Shutter click (AudioTrack, USAGE_ALARM) ────────────────────────────────
@@ -283,6 +307,11 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
             "model-en-us",
             "model",
             { model: Model ->
+                if (isDestroyed) {
+                    model.close()
+                    return@unpack
+                }
+                this.model = model
                 recognizer = Recognizer(model, SAMPLE_RATE, "[\"${getString(R.string.trigger_word)}\", \"[unk]\"]")
                 // The model may finish loading after the app went to the background.
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) startListening()
@@ -336,7 +365,14 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
 
     override fun onDestroy() {
         super.onDestroy()
+        // Free the voice model, a language change loads it again. onStop has
+        // already ended the listening thread, so nothing uses it any more.
         speechService?.shutdown()
+        speechService = null
+        recognizer?.close()
+        recognizer = null
+        model?.close()
+        model = null
         shutterTrack.release()
     }
 
