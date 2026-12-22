@@ -50,4 +50,4 @@
 - [ ] Verify on phone in Czech or Slovak: texts, trigger with real voices, accidental photos in normal talk
 - [x] v1.4.0: language chooser (globe button): phone language, English, Čeština, Slovenčina
 - [ ] Verify on phone: switching language changes texts and trigger word, and survives a restart
-- [ ] Publish v1.4.0 to Zapstore (`zsp publish`, done by the user)
+- [x] Publish v1.4.0 to Zapstore (2026-12-22, served by relay.zapstore.dev)
