@@ -22,7 +22,7 @@
 - [x] Add `zapstore.yaml`
 - [x] Bump to 1.2.0 / versionCode 14
 - [x] Verify: build, APK size, 16 KB alignment, lint, permissions
-- [ ] Verify on phone via Zapstore install (user choice): model loads, CHEESE takes one photo, mic indicator off in background, gallery button
+- [x] Verify on phone via Zapstore install (user choice): model loads, CHEESE takes one photo, mic indicator off in background, gallery button
 - [x] New app icon: "Swiss Camera" (concept 6), adaptive + monochrome, 512 px store icon in metadata/icon.png
 - [x] Zapstore: listed v1.2.1 (new release key, Amber bunker needed GrapheneOS Network permission)
 
@@ -43,11 +43,12 @@
 - [x] CameraX controller: pinch to zoom, tap to focus. Preview is fitCenter so photos are not cropped
 - [x] Last photo thumbnail in the gallery row
 - [x] Verify: release build, lint, alignment, permissions
-- [ ] Verify on phone: model loads, CHEESE takes one photo, landscape photo upright, front photo not mirrored,
+- [x] Verify on phone: model loads, CHEESE takes one photo, landscape photo upright, front photo not mirrored,
       zoom/focus, thumbnail, screen stays on, "Microphone not available" message
 - [x] English, Czech and Slovak texts by phone language, one trigger word per language
       (cheese / sýr / syr; the last two are heard as "seer" by the English model)
-- [ ] Verify on phone in Czech or Slovak: texts, trigger with real voices, accidental photos in normal talk
+- [x] Verify on phone in Czech or Slovak: texts, trigger with real voices, accidental photos in normal talk
 - [x] v1.4.0: language chooser (globe button): phone language, English, Čeština, Slovenčina
-- [ ] Verify on phone: switching language changes texts and trigger word, and survives a restart
+- [x] Verify on phone: switching language changes texts and trigger word, and survives a restart
 - [x] Publish v1.4.0 to Zapstore (2026-12-22, served by relay.zapstore.dev)
+- [x] All phone checks above confirmed by the user on v1.4.0 (2026-12-22)
