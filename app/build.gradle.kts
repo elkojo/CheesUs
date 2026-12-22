@@ -10,8 +10,8 @@ android {
         applicationId = "com.cheesus.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.2.1"
+        versionCode = 16
+        versionName = "1.3.0"
 
         // Phones only (Zapstore takes one arm64 APK per release).
         ndk { abiFilters += "arm64-v8a" }
@@ -34,11 +34,10 @@ android {
         viewBinding = true
     }
 
-    // Vosk model files must not be compressed in the APK.
-    // If they are compressed, Android's AssetManager cannot read large files
-    // via file descriptor, and the model fails to load.
     androidResources {
-        noCompress += listOf("mdl", "fst", "int", "ie", "dubm", "mat", "conf")
+        // Lists the app's languages in the phone's settings (Android 13+).
+        generateLocaleConfig = true
+        localeFilters += listOf("en", "cs", "sk")
     }
 }
 

@@ -6,4 +6,18 @@
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
+
+    <!-- Numbered instructions in the bottom bar -->
+    <style name="Instruction">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/thumbnail</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:textColor">#B3FFFFFF</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+    <style name="Instruction.Button">
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
 </resources>

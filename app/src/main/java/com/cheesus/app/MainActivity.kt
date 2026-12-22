@@ -8,18 +8,22 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.ThumbnailUtils
+import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Log
+import android.util.Size
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
-import androidx.camera.core.Preview
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.core.content.ContextCompat
+import androidx.camera.view.CameraController
+import androidx.camera.view.LifecycleCameraController
+import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.Lifecycle
 import com.cheesus.app.databinding.ActivityMainBinding
 import org.vosk.Model
@@ -27,8 +31,11 @@ import org.vosk.Recognizer
 import org.vosk.android.RecognitionListener
 import org.vosk.android.SpeechService
 import org.vosk.android.StorageService
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.concurrent.ExecutionException
+import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -36,13 +43,15 @@ import kotlin.math.sin
 class MainActivity : AppCompatActivity(), RecognitionListener {
 
     private lateinit var binding: ActivityMainBinding
-    private var imageCapture: ImageCapture? = null
+    private val camera by lazy { LifecycleCameraController(this) }
+    private var cameraReady = false
 
+    private var recognizer: Recognizer? = null
     private var speechService: SpeechService? = null
+    private var currentStatus = R.string.status_loading
     private var isTakingPhoto = false
-    private var isBackCamera = true
 
-    private var shutterTrack: AudioTrack? = null
+    private val shutterTrack = buildShutterTrack()
 
     private val requiredPermissions = arrayOf(
         Manifest.permission.CAMERA,
@@ -55,7 +64,7 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
         if (permissions.all { it.value }) {
             startApp()
         } else {
-            Toast.makeText(this, "Camera and microphone permissions are required", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.permissions_required, Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -64,8 +73,6 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        buildShutterTrack()
 
         binding.btnToggleCamera.setOnClickListener { toggleCamera() }
         binding.btnGallery.setOnClickListener { openGallery() }
@@ -82,7 +89,7 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
     // USAGE_ALARM uses the alarm volume channel, which is independent of
     // media volume and plays even when the ringer is silenced.
 
-    private fun buildShutterTrack() {
+    private fun buildShutterTrack(): AudioTrack {
         val sampleRate = 44100
         val numSamples = sampleRate * 120 / 1000   // 120 ms
         val pcm = ShortArray(numSamples)
@@ -91,7 +98,7 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
             val envelope = exp(-t * 30)             // fast exponential decay
             pcm[i] = (Short.MAX_VALUE * 0.8 * sin(2 * PI * 1000.0 * t) * envelope).toInt().toShort()
         }
-        shutterTrack = AudioTrack.Builder()
+        val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
@@ -108,20 +115,22 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
             .setBufferSizeInBytes(numSamples * 2)
             .setTransferMode(AudioTrack.MODE_STATIC)
             .build()
-        shutterTrack?.write(pcm, 0, numSamples)
+        track.write(pcm, 0, numSamples)
+        return track
     }
 
     private fun playShutterSound() {
-        val track = shutterTrack ?: return
-        if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop()
-        track.reloadStaticData()
-        track.play()
+        // A photo can finish saving after onDestroy has released the track.
+        if (shutterTrack.state != AudioTrack.STATE_INITIALIZED) return
+        shutterTrack.stop()
+        shutterTrack.reloadStaticData()
+        shutterTrack.play()
     }
 
     // ── Permissions ───────────────────────────────────────────────────────────
 
     private fun allPermissionsGranted() = requiredPermissions.all {
-        ContextCompat.checkSelfPermission(baseContext, it) == PackageManager.PERMISSION_GRANTED
+        checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun startApp() {
@@ -130,77 +139,87 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
     }
 
     // ── Camera ────────────────────────────────────────────────────────────────
+    // The controller also handles pinch to zoom, tap to focus and photo rotation.
 
     private fun startCamera() {
-        val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
-        cameraProviderFuture.addListener({
-            val cameraProvider = cameraProviderFuture.get()
-
-            val preview = Preview.Builder().build().also {
-                it.setSurfaceProvider(binding.previewView.surfaceProvider)
-            }
-
-            imageCapture = ImageCapture.Builder()
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                .build()
-
-            val selector = if (isBackCamera) {
-                CameraSelector.DEFAULT_BACK_CAMERA
-            } else {
-                CameraSelector.DEFAULT_FRONT_CAMERA
-            }
-
+        camera.setEnabledUseCases(CameraController.IMAGE_CAPTURE)
+        camera.bindToLifecycle(this)
+        binding.previewView.controller = camera
+        camera.initializationFuture.addListener({
             try {
-                cameraProvider.unbindAll()
-                cameraProvider.bindToLifecycle(this, selector, preview, imageCapture)
-            } catch (e: Exception) {
-                Log.e(TAG, "Camera binding failed", e)
+                camera.initializationFuture.get()
+                cameraReady = true
+            } catch (e: ExecutionException) {
+                Log.e(TAG, "Camera start failed", e)
+                showBriefly(R.string.status_camera_failed)
             }
-        }, ContextCompat.getMainExecutor(this))
+        }, mainExecutor)
     }
 
     private fun toggleCamera() {
-        isBackCamera = !isBackCamera
-        startCamera()
+        try {
+            camera.cameraSelector = if (camera.cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA) {
+                CameraSelector.DEFAULT_FRONT_CAMERA
+            } else {
+                CameraSelector.DEFAULT_BACK_CAMERA
+            }
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Camera switch failed", e)
+            showBriefly(R.string.status_camera_failed)
+        }
     }
+
+    // ── Gallery ───────────────────────────────────────────────────────────────
 
     private fun openGallery() {
+        val uri = queryLastPhoto(MediaStore.Images.Media.BUCKET_ID)?.let { bucketId ->
+            IMAGES_URI.buildUpon().appendQueryParameter("bucketId", bucketId).build()
+        } ?: IMAGES_URI
         try {
-            val bucketId = getCheesUsBucketId()
-            val uri = if (bucketId != null) {
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI.buildUpon()
-                    .appendQueryParameter("bucketId", bucketId)
-                    .build()
-            } else {
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-            }
             startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, "No gallery app found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.no_gallery_app, Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun getCheesUsBucketId(): String? {
-        val projection = arrayOf(MediaStore.Images.Media.BUCKET_ID)
-        val selection = "${MediaStore.Images.Media.BUCKET_DISPLAY_NAME} = ?"
+    /** One column of the newest CheesUs photo, or null if there is none. */
+    private fun queryLastPhoto(column: String): String? =
         contentResolver.query(
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            projection,
-            selection,
+            IMAGES_URI,
+            arrayOf(column),
+            "${MediaStore.Images.Media.BUCKET_DISPLAY_NAME} = ?",
             arrayOf("CheesUs"),
-            null
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                return cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_ID))
+            "${MediaStore.Images.Media._ID} DESC"
+        )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+
+    /** Shows the newest photo in the gallery row, or the gallery icon if there is none. */
+    private fun updateThumbnail() {
+        val size = resources.getDimensionPixelSize(R.dimen.thumbnail)
+        thread {
+            val thumbnail = try {
+                queryLastPhoto(MediaStore.Images.Media._ID)?.let { id ->
+                    val photo = contentResolver.loadThumbnail(
+                        Uri.withAppendedPath(IMAGES_URI, id), Size(size * 2, size * 2), null
+                    )
+                    ThumbnailUtils.extractThumbnail(photo, size, size).toDrawable(resources)
+                }
+            } catch (e: IOException) {
+                Log.e(TAG, "Thumbnail failed", e)
+                null
+            }
+            runOnUiThread {
+                binding.btnGallery.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    null, null, thumbnail ?: getDrawable(R.drawable.ic_gallery), null
+                )
             }
         }
-        return null
     }
 
+    // ── Photo ─────────────────────────────────────────────────────────────────
+
     private fun takePhoto() {
-        if (isTakingPhoto) return
+        if (!cameraReady || isTakingPhoto) return
         isTakingPhoto = true
-        val capture = imageCapture ?: run { isTakingPhoto = false; return }
 
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(System.currentTimeMillis())
         val contentValues = ContentValues().apply {
@@ -209,78 +228,96 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
             put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/CheesUs")
         }
 
-        val outputOptions = ImageCapture.OutputFileOptions.Builder(
-            contentResolver,
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            contentValues
-        ).build()
+        val outputOptions = ImageCapture.OutputFileOptions.Builder(contentResolver, IMAGES_URI, contentValues)
+            // Save front camera photos unmirrored; the controller would mirror them.
+            .setMetadata(ImageCapture.Metadata().apply { isReversedHorizontal = false })
+            .build()
 
-        capture.takePicture(
+        camera.takePicture(
             outputOptions,
-            ContextCompat.getMainExecutor(this),
+            mainExecutor,
             object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                override fun onCaptureStarted() {
                     playShutterSound()
-                    // Drop the rest of this utterance so one "cheese" gives one photo.
+                    binding.statusText.setText(R.string.status_cheese)
+                }
+
+                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                    // Drop the rest of this utterance so one trigger word gives one photo.
                     speechService?.reset()
-                    binding.statusText.text = getString(R.string.status_cheese)
-                    binding.root.postDelayed({
-                        isTakingPhoto = false
-                        if (speechService != null) {
-                            binding.statusText.text = getString(R.string.status_listening)
-                        }
-                    }, 2000)
+                    updateThumbnail()
+                    showBriefly(R.string.status_cheese) { isTakingPhoto = false }
                 }
 
                 override fun onError(e: ImageCaptureException) {
-                    Log.e(TAG, "Photo capture failed: ${e.message}", e)
-                    isTakingPhoto = false
+                    Log.e(TAG, "Photo capture failed", e)
+                    speechService?.reset()
+                    showBriefly(R.string.status_photo_failed) { isTakingPhoto = false }
                 }
             }
         )
+    }
+
+    // ── Status line ───────────────────────────────────────────────────────────
+
+    /** Sets the status that stays until something changes. */
+    private fun setStatus(@StringRes status: Int) {
+        currentStatus = status
+        binding.statusText.setText(status)
+    }
+
+    /** Shows a message for two seconds, then goes back to the current status. */
+    private fun showBriefly(@StringRes message: Int, then: () -> Unit = {}) {
+        binding.statusText.setText(message)
+        binding.root.postDelayed({
+            binding.statusText.setText(currentStatus)
+            then()
+        }, 2000)
     }
 
     // ── Vosk Voice Recognition ─────────────────────────────────────────────────
 
     private fun loadVoskModel() {
-        binding.statusText.text = getString(R.string.status_loading)
-
         StorageService.unpack(
             this,
             "model-en-us",
             "model",
             { model: Model ->
-                binding.statusText.text = getString(R.string.status_listening)
-                val recognizer = Recognizer(model, 16000.0f, "[\"cheese\", \"[unk]\"]")
-                speechService = SpeechService(recognizer, 16000.0f)
+                recognizer = Recognizer(model, SAMPLE_RATE, "[\"${getString(R.string.trigger_word)}\", \"[unk]\"]")
                 // The model may finish loading after the app went to the background.
-                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                    speechService?.startListening(this)
-                }
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) startListening()
             },
             { e: Exception ->
-                Log.e(TAG, "Model load failed: ${e.message}", e)
-                binding.statusText.text = "Error: ${e.message}"
+                Log.e(TAG, "Model load failed", e)
+                setStatus(R.string.status_model_failed)
             }
         )
     }
 
-    // ── RecognitionListener callbacks ─────────────────────────────────────────
+    private fun startListening() {
+        val recognizer = recognizer ?: return   // model still loading
+        try {
+            val service = speechService ?: SpeechService(recognizer, SAMPLE_RATE).also { speechService = it }
+            service.startListening(this)
+            setStatus(R.string.status_listening)
+        } catch (e: IOException) {
+            onError(e)
+        }
+    }
+
+    // ── RecognitionListener callbacks (Vosk calls these on the main thread) ───
 
     override fun onPartialResult(hypothesis: String?) {
-        if (hypothesis?.contains("cheese", ignoreCase = true) == true) {
-            runOnUiThread { takePhoto() }
-        }
+        if (hypothesis?.contains(getString(R.string.trigger_word)) == true) takePhoto()
     }
 
-    override fun onResult(hypothesis: String?) {
-        if (hypothesis?.contains("cheese", ignoreCase = true) == true) {
-            runOnUiThread { takePhoto() }
-        }
-    }
+    override fun onResult(hypothesis: String?) = onPartialResult(hypothesis)
 
     override fun onFinalResult(hypothesis: String?) {}
-    override fun onError(e: Exception?) { Log.e(TAG, "Recognition error", e) }
+    override fun onError(e: Exception?) {
+        Log.e(TAG, "Recognition error", e)
+        setStatus(R.string.status_mic_failed)
+    }
     override fun onTimeout() {}
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
@@ -288,7 +325,8 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
     // The microphone is only open while the app is visible.
     override fun onStart() {
         super.onStart()
-        speechService?.startListening(this)
+        startListening()
+        updateThumbnail()   // photos may have been deleted in the gallery
     }
 
     override fun onStop() {
@@ -299,12 +337,12 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
     override fun onDestroy() {
         super.onDestroy()
         speechService?.shutdown()
-        shutterTrack?.stop()
-        shutterTrack?.release()
-        shutterTrack = null
+        shutterTrack.release()
     }
 
     companion object {
         private const val TAG = "CheesUs"
+        private const val SAMPLE_RATE = 16000.0f
+        private val IMAGES_URI = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
     }
 }

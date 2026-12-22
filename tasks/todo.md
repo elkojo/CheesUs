@@ -34,3 +34,18 @@
 - Toolchain: Gradle 9.9.4 (sha256 pinned), AGP 9.5.3 with built-in Kotlin, compileSdk 37, targetSdk 36, minSdk 29.
 - Mic: SpeechService.setPause() keeps AudioRecord open, so stop()/startListening() in onStop/onStart is used instead.
 
+
+# Simplification + improvements (v1.3.0, 2026-12-22)
+
+- [x] Simplify MainActivity and layout; compress the voice model in the APK (Vosk reads it as a stream)
+- [x] Instructions 1-3: 12sp -> 18sp, always visible, whole row tappable
+- [x] Keep screen on; photo rotation follows the phone; visible error messages; click at capture
+- [x] CameraX controller: pinch to zoom, tap to focus. Preview is fitCenter so photos are not cropped
+- [x] Last photo thumbnail in the gallery row
+- [x] Verify: release build, lint, alignment, permissions
+- [ ] Verify on phone: model loads, CHEESE takes one photo, landscape photo upright, front photo not mirrored,
+      zoom/focus, thumbnail, screen stays on, "Microphone not available" message
+- [x] English, Czech and Slovak texts by phone language, one trigger word per language
+      (cheese / sýr / syr; the last two are heard as "seer" by the English model)
+- [ ] Verify on phone in Czech or Slovak: texts, trigger with real voices, accidental photos in normal talk
+- [ ] Publish v1.3.0 to Zapstore (`zsp publish`, done by the user)

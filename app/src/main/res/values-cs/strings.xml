@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "sýr" sounds like the English word "seer", so the English voice model can hear it. -->
+    <string name="trigger_word">seer</string>
+    <string name="status_loading">Načítám hlasový model…</string>
+    <string name="status_listening">Poslouchám…</string>
+    <string name="status_cheese">SÝR!</string>
+    <string name="status_photo_failed">Fotka se nepovedla, zkuste to znovu</string>
+    <string name="status_camera_failed">Fotoaparát není dostupný</string>
+    <string name="status_mic_failed">Mikrofon není dostupný. Zavřete aplikace, které ho používají, a otevřete CheesUs znovu.</string>
+    <string name="status_model_failed">Hlasový model se nepodařilo načíst</string>
+    <string name="hint_toggle_camera">1. Přepnout fotoaparát</string>
+    <string name="hint_say_cheese">2. Řekněte SÝR a vyfotím vás</string>
+    <string name="hint_gallery">3. Zobrazit galerii fotek</string>
+    <string name="no_gallery_app">Nenalezena žádná aplikace galerie</string>
+    <string name="permissions_required">Je potřeba povolit fotoaparát a mikrofon</string>
+</resources>

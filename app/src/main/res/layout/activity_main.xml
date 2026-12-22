@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    android:background="#000000"
+    android:keepScreenOn="true">
 
-    <!-- Full-screen camera preview -->
+    <!-- fitCenter shows the whole photo. A fill type would crop saved photos to the screen shape. -->
     <androidx.camera.view.PreviewView
         android:id="@+id/previewView"
+        app:scaleType="fitCenter"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
@@ -61,67 +64,22 @@
             android:layout_marginBottom="12dp"
             android:background="#44FFFFFF" />
 
-        <!-- 1. Toggle camera -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="4dp">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/hint_toggle_camera"
-                android:textColor="#B3FFFFFF"
-                android:textSize="12sp" />
-
-            <ImageButton
-                android:id="@+id/btnToggleCamera"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:src="@drawable/ic_camera_switch"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/hint_toggle_camera"
-                android:padding="6dp" />
-
-        </LinearLayout>
-
-        <!-- 2. Say CHEESE -->
+        <!-- Instructions 1 and 3 are also buttons: the whole row is tappable. -->
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/hint_say_cheese"
-            android:textColor="#B3FFFFFF"
-            android:textSize="12sp"
-            android:layout_marginBottom="4dp" />
+            android:id="@+id/btnToggleCamera"
+            style="@style/Instruction.Button"
+            android:text="@string/hint_toggle_camera"
+            app:drawableEndCompat="@drawable/ic_camera_switch" />
 
-        <!-- 3. See the photo gallery -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+        <TextView
+            style="@style/Instruction"
+            android:text="@string/hint_say_cheese" />
 
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/hint_gallery"
-                android:textColor="#B3FFFFFF"
-                android:textSize="12sp" />
-
-            <ImageButton
-                android:id="@+id/btnGallery"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:src="@drawable/ic_gallery"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/hint_gallery"
-                android:padding="6dp" />
-
-        </LinearLayout>
+        <TextView
+            android:id="@+id/btnGallery"
+            style="@style/Instruction.Button"
+            android:text="@string/hint_gallery"
+            app:drawableEndCompat="@drawable/ic_gallery" />
 
     </LinearLayout>
 

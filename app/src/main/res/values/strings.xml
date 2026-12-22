@@ -1,10 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CheesUs</string>
+    <string name="app_name" translatable="false">CheesUs</string>
+    <!-- The word the English voice model listens for. Must be in its vocabulary. -->
+    <string name="trigger_word">cheese</string>
     <string name="status_loading">Loading voice model…</string>
     <string name="status_listening">Listening…</string>
     <string name="status_cheese">CHEESE!</string>
+    <string name="status_photo_failed">Photo failed, try again</string>
+    <string name="status_camera_failed">Camera not available</string>
+    <string name="status_mic_failed">Microphone not available. Close other apps using it and reopen CheesUs.</string>
+    <string name="status_model_failed">Voice model failed to load</string>
     <string name="hint_toggle_camera">1. Toggle camera</string>
     <string name="hint_say_cheese">2. Say CHEESE to take a photo</string>
     <string name="hint_gallery">3. See the photo gallery</string>
+    <string name="no_gallery_app">No gallery app found</string>
+    <string name="permissions_required">Camera and microphone permissions are required</string>
 </resources>
